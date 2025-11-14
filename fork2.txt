@@ -1,0 +1,78 @@
+[2]
+#include <stdio.h>
+#include <unistd.h>
+#include <sys/wait.h>
+#include <stdlib.h>
+
+int main() {
+
+    printf("=== Process Control using fork() and wait() ===\n");
+    pid_t p = fork();
+
+    if (p == 0) {
+        // Child Process
+        printf("Child: My PID = %d, PPID = %d\n", getpid(), getppid());
+        printf("Child: Running ls using exec()\n");
+        execlp("ls", "ls", NULL);   // simple exec demo
+        printf("Child: exec failed\n");
+        exit(0);
+    } 
+    else {
+        // Parent Process
+        printf("Parent: My PID = %d, I created child %d\n", getpid(), p);
+        wait(NULL);
+        printf("Parent: Child completed normally\n");
+    }
+
+    printf("\n=== ZOMBIE Process Demo ===\n");
+    pid_t z = fork();
+
+    if (z == 0) {
+        printf("Child(Z): Exiting immediately → becomes ZOMBIE until parent waits\n");
+        exit(0);
+    } 
+    else {
+        printf("Parent: Sleeping 5 seconds. Check ‘ps’ to see zombie.\n");
+        sleep(5);       // child becomes zombie
+        wait(NULL);     // reaps zombie
+        printf("Parent: Zombie cleared.\n");
+    }
+
+    printf("\n=== ORPHAN Process Demo ===\n");
+    pid_t o = fork();
+
+    if (o == 0) {
+        sleep(2); // wait for parent to exit
+        printf("Child(O): Parent died. Now orphan. New PPID = %d\n", getppid());
+        exit(0);
+    }
+    else {
+        printf("Parent: Exiting to create orphan.\n");
+        exit(0); // child becomes orphan
+    }
+
+    return 0;
+}
+/*
+=== Process Control using fork() and wait() ===
+Parent: My PID = 12990, I created child 12991
+Child: My PID = 12991, PPID = 12990
+Child: Running ls using exec()
+ AereusPay	    cpuSchedule.c    'Hackathon Vortexa'   Public
+ banker		    Desktop	      lab2		   setup-tailwind-v4.sh
+ banker.c	    Documents	      lab2.c		   snap
+ battery_limit.sh   Downloads	      Music		   Templates
+ brave_509.assert   Event	      node_modules	   Videos
+ brave_509.snap     Expense-Tracker   package-lock.json
+ cpu		    googleForm	      Pictures
+Parent: Child completed normally
+
+=== ZOMBIE Process Demo ===
+Parent: Sleeping 5 seconds. Check ‘ps’ to see zombie.
+Child(Z): Exiting immediately → becomes ZOMBIE until parent waits
+Parent: Zombie cleared.
+
+=== ORPHAN Process Demo ===
+Parent: Exiting to create orphan.
+lavya@Faust:~$ Child(O): Parent died. Now orphan. New PPID = 2232
+*/

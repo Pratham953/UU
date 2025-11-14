@@ -1,0 +1,152 @@
+[3]
+#include <stdio.h>
+#include <stdbool.h>
+#include <stdlib.h>
+
+struct Process {
+    int pid;
+    int at;
+    int bt;
+    int ct, tt, wt, rt, st;
+};
+
+void srtf(struct Process ps[], int n) {
+    int completed = 0, currentTime = 0;
+    int burstR[n];
+    bool done[n];
+    for (int i = 0; i < n; ++i) { burstR[i] = ps[i].bt; done[i] = false; ps[i].st = -1; }
+
+    float sumWT=0, sumTT=0, sumRT=0;
+    while (completed != n) {
+        int min = 1e9, idx = -1;
+        for (int i = 0; i < n; ++i)
+            if (!done[i] && ps[i].at <= currentTime && burstR[i] < min) {
+                min = burstR[i]; idx = i;
+            }
+        if (idx == -1) { currentTime++; continue; }
+        if (burstR[idx] == ps[idx].bt) ps[idx].st = currentTime;
+        burstR[idx]--; currentTime++;
+        if (burstR[idx] == 0) {
+            ps[idx].ct = currentTime;
+            ps[idx].tt = ps[idx].ct - ps[idx].at;
+            ps[idx].wt = ps[idx].tt - ps[idx].bt;
+            ps[idx].rt = ps[idx].st - ps[idx].at;
+            sumWT += ps[idx].wt; sumTT += ps[idx].tt; sumRT += ps[idx].rt;
+            done[idx] = true; completed++;
+        }
+    }
+
+    printf("PID\tAT\tBT\tCT\tTAT\tWT\tRT\n");
+    for (int i = 0; i < n; ++i)
+        printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+               ps[i].pid, ps[i].at, ps[i].bt, ps[i].ct, ps[i].tt, ps[i].wt, ps[i].rt);
+
+    printf("\nAvg WT: %.2f  Avg TAT: %.2f  Avg RT: %.2f\n",
+           sumWT/n, sumTT/n, sumRT/n);
+}
+
+void rr(struct Process ps[], int n) {
+    int tq;
+    printf("Enter Time Quantum: "); scanf("%d", &tq);
+
+    int completed = 0, currentTime = 0;
+    int burstR[n];
+    bool done[n];
+    for (int i = 0; i < n; ++i) { burstR[i] = ps[i].bt; done[i] = false; ps[i].st = -1; }
+
+    float sumWT=0, sumTT=0, sumRT=0;
+    while (completed != n) {
+        bool progressed = false;
+        for (int i = 0; i < n; ++i) {
+            if (!done[i] && ps[i].at <= currentTime) {
+                progressed = true;
+                if (burstR[i] == ps[i].bt) ps[i].st = currentTime;
+                int run = (burstR[i] < tq) ? burstR[i] : tq;
+                burstR[i] -= run; currentTime += run;
+                if (burstR[i] == 0) {
+                    ps[i].ct = currentTime;
+                    ps[i].tt = ps[i].ct - ps[i].at;
+                    ps[i].wt = ps[i].tt - ps[i].bt;
+                    ps[i].rt = ps[i].st - ps[i].at;
+                    sumWT += ps[i].wt; sumTT += ps[i].tt; sumRT += ps[i].rt;
+                    done[i] = true; completed++;
+                }
+            }
+        }
+        if (!progressed) currentTime++; /* advance time if no ready process */
+    }
+
+    printf("PID\tAT\tBT\tCT\tTAT\tWT\tRT\n");
+    for (int i = 0; i < n; ++i)
+        printf("%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+               ps[i].pid, ps[i].at, ps[i].bt, ps[i].ct, ps[i].tt, ps[i].wt, ps[i].rt);
+
+    printf("\nAvg WT: %.2f  Avg TAT: %.2f  Avg RT: %.2f\n",
+           sumWT/n, sumTT/n, sumRT/n);
+}
+
+int main() {
+    int size;
+    printf("Enter number of processes: ");
+    scanf("%d", &size);
+    struct Process ps[size];
+
+    printf("\nEnter process Details:\n");
+    for (int i = 0; i < size; ++i) {
+        ps[i].pid = i + 1;
+        printf("P%d - Arrival Time and Burst Time: ", ps[i].pid);
+        scanf("%d %d", &ps[i].at, &ps[i].bt);
+    }
+
+    int choice;
+    printf("\nChoose algorithm: 1-SRTF  2-RR : ");
+    scanf("%d", &choice);
+
+    switch(choice) {
+        case 1: srtf(ps, size); break;
+        case 2: rr(ps, size); break;
+        default: printf("Invalid choice\n");
+    }
+
+    return 0;
+}
+
+/*
+gcc cpuSchedule.c -o cpu
+ ./cpu
+Enter number of processes: 4
+
+Enter process Details:
+P1 - Arrival Time and Burst Time: 0 3
+P2 - Arrival Time and Burst Time: 2 5
+P3 - Arrival Time and Burst Time: 5 2
+P4 - Arrival Time and Burst Time: 6 2
+
+Choose algorithm: 1-SRTF  2-RR : 1
+PID	AT	BT	CT	TAT	WT	RT
+1	0	3	3	3	0	0
+2	2	5	12	10	5	1
+3	5	2	7	2	0	0
+4	6	2	9	3	1	1
+
+Avg WT: 1.50  Avg TAT: 4.50  Avg RT: 0.50
+
+./cpu
+Enter number of processes: 4
+
+Enter process Details:
+P1 - Arrival Time and Burst Time: 0 3
+P2 - Arrival Time and Burst Time: 2 5
+P3 - Arrival Time and Burst Time: 5 2
+P4 - Arrival Time and Burst Time: 6 2
+
+Choose algorithm: 1-SRTF  2-RR : 2
+Enter Time Quantum: 2
+PID	AT	BT	CT	TAT	WT	RT
+1	0	3	5	5	2	0
+2	2	5	12	10	5	0
+3	5	2	9	4	2	2
+4	6	2	11	5	3	3
+
+Avg WT: 3.00  Avg TAT: 6.00  Avg RT: 1.25
+*/

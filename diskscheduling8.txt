@@ -1,0 +1,119 @@
+[8]
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+void sstf() {
+    int n, head, i, j;
+    int req[100], done[100] = {0}, total = 0;
+    printf("No. of requests: "); scanf("%d",&n);
+    printf("Requests: ");
+    for(i=0;i<n;i++) scanf("%d",&req[i]);
+    printf("Initial head pos: "); scanf("%d",&head);
+    printf("\nHead movement order:\n");
+    for(i=0;i<n;i++){
+        int min = 1e9, pos = -1;
+        for(j=0;j<n;j++) if(!done[j]){
+            int d = abs(req[j]-head);
+            if(d < min){ min = d; pos = j; }
+        }
+        done[pos] = 1;
+        total += min;
+        head = req[pos];
+        printf("%d ", head);
+    }
+    printf("\nTotal head movement: %d\nAvg: %.2f\n", total, (float)total/n);
+}
+
+void sort_arr(int a[], int n){
+    for(int i=0;i<n-1;i++)
+      for(int j=i+1;j<n;j++)
+        if(a[i]>a[j]){ int t=a[i]; a[i]=a[j]; a[j]=t;}
+}
+
+void scan_algo() {
+    int req[100], n, head, size, dir, i, index, total=0;
+    printf("No. of requests: "); scanf("%d",&n);
+    printf("Requests: ");
+    for(i=0;i<n;i++) scanf("%d",&req[i]);
+    printf("Initial head pos: "); scanf("%d",&head);
+    printf("Disk size (e.g. 200): "); scanf("%d",&size);
+    printf("Direction (1 -> high/away, 0 -> low/toward): "); scanf("%d",&dir);
+
+    req[n++] = head;
+    sort_arr(req,n);
+    for(i=0;i<n;i++) if(req[i]==head){ index=i; break; }
+
+    printf("\nHead movement order:\n");
+    if(dir==1){
+        for(i=index;i<n;i++){ printf("%d ", req[i]); }
+        total += (size-1 - head);
+        for(i=index-1;i>=0;i--){ printf("%d ", req[i]); }
+        total += (size-1 - req[0]);
+    } else {
+        for(i=index;i>=0;i--){ printf("%d ", req[i]); }
+        total += head;
+        for(i=index+1;i<n;i++){ printf("%d ", req[i]); }
+        total += req[n-1];
+    }
+    printf("\nTotal head movement: %d\nAvg: %.2f\n", total, (float)total/(n-1));
+}
+
+void clook_algo() {
+    int req[100], n, head, dir, i, index, total=0;
+    printf("No. of requests: "); scanf("%d",&n);
+    printf("Requests: ");
+    for(i=0;i<n;i++) scanf("%d",&req[i]);
+    printf("Initial head pos: "); scanf("%d",&head);
+    printf("Direction (1 -> high/away, 0 -> low/toward): "); scanf("%d",&dir);
+
+    sort_arr(req,n);
+    index = 0;
+    for(i=0;i<n;i++) if(req[i] > head){ index = i; break; }
+    printf("\nHead movement order:\n");
+    if(dir==1){
+        for(i=index;i<n;i++){
+            printf("%d ", req[i]);
+            total += abs(req[i]-head);
+            head = req[i];
+        }
+        if(index>0){
+            total += abs(head - req[0]);
+            head = req[0];
+            for(i=0;i<index;i++){
+                printf("%d ", req[i]);
+                total += abs(req[i]-head);
+                head = req[i];
+            }
+        }
+    } else {
+        for(i=index-1;i>=0;i--){
+            printf("%d ", req[i]);
+            total += abs(req[i]-head);
+            head = req[i];
+        }
+        if(index < n){
+            total += abs(head - req[n-1]);
+            head = req[n-1];
+            for(i=n-1;i>=index;i--){
+                printf("%d ", req[i]);
+                total += abs(req[i]-head);
+                head = req[i];
+            }
+        }
+    }
+    printf("\nTotal head movement: %d\nAvg: %.2f\n", total, (float)total/n);
+}
+
+int main(){
+    int choice;
+    printf("Disk Scheduling:\n1) SSTF  2) SCAN  3) C-LOOK\nChoose: ");
+    scanf("%d",&choice);
+    switch(choice){
+        case 1: sstf(); break;
+        case 2: scan_algo(); break;
+        case 3: clook_algo(); break;
+        default: printf("Invalid\n");
+    }
+    return 0;
+}

@@ -1,0 +1,45 @@
+[7]
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+
+#define MAX 200
+
+void analyze(char *s, char *out){
+    int c=0,w=0,l=0,in=0;
+    for(int i=0;s[i];i++){
+        c++;
+        if(s[i]=='\n'){ l++; in=0; }
+        else if(s[i]==' '||s[i]=='\t') in=0;
+        else if(!in){ w++; in=1; }
+    }
+    sprintf(out,"Chars=%d Words=%d Lines=%d\n",c,w,l);
+}
+
+int main(){
+    int p1[2], p2[2];
+    char buf[MAX], res[MAX];
+    pipe(p1); pipe(p2);
+
+    if(fork()==0){                // CHILD
+        close(p1[1]); close(p2[0]);
+        while(read(p1[0], buf, MAX)>0){
+            if(strncmp(buf,"exit",4)==0) break;
+            analyze(buf,res);
+            write(p2[1],res,strlen(res));
+        }
+    } 
+    else {                        // PARENT
+        close(p1[0]); close(p2[1]);
+        while(1){
+            printf("Enter text(type exit to quit): ");
+            fgets(buf,MAX,stdin);
+            write(p1[1],buf,strlen(buf));
+            if(strncmp(buf,"exit",4)==0) break;
+            int n=read(p2[0],res,MAX);
+            res[n]='\0';
+            printf("%s",res);
+        }
+    }
+    return 0;
+}

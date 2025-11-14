@@ -1,0 +1,32 @@
+echo "Hello World"
+ls
+read -p "Enter your name: " name
+echo "Hi $name"
+touch file1.txt
+cat > file1.txt <<EOF
+This is a sample text file.
+It is created using cat command.
+EOF
+cat file1.txt
+if test -f "file1.txt"
+then
+echo "file1.txt exists"
+fi
+a=10
+b=5
+if [ $a -gt $b ]
+then
+echo "$a is greater than $b"
+fi
+for i in 1 2 3
+do
+echo "Number: $i"
+done
+count=1
+while [ $count -le 3 ]
+do
+echo "Count: $count"
+count=$((count + 1))
+done
+grep "sample" file1.txt
+sed 's/sample/example/' file1.txt

@@ -1,0 +1,83 @@
+[4.b]
+reader-writer
+
+#include <stdio.h>
+#include <pthread.h>
+#include <unistd.h>
+
+int data = 0, rc = 0;
+pthread_mutex_t rc_m = PTHREAD_MUTEX_INITIALIZER;
+pthread_mutex_t rw_m = PTHREAD_MUTEX_INITIALIZER;
+
+int READ_LOOPS, WRITE_LOOPS;
+
+void *reader(void *arg){
+    int id = (int)(long)arg;
+    for(int i=0;i<READ_LOOPS;i++){
+        pthread_mutex_lock(&rc_m);
+        rc++;
+        if(rc==1) pthread_mutex_lock(&rw_m);
+        pthread_mutex_unlock(&rc_m);
+
+        printf("R%d reads %d\n", id, data);
+        sleep(1);
+
+        pthread_mutex_lock(&rc_m);
+        rc--;
+        if(rc==0) pthread_mutex_unlock(&rw_m);
+        pthread_mutex_unlock(&rc_m);
+        sleep(1);
+    }
+    return NULL;
+}
+
+void *writer(void *arg){
+    int id = (int)(long)arg;
+    for(int i=0;i<WRITE_LOOPS;i++){
+        pthread_mutex_lock(&rw_m);
+        data += 10;
+        printf("  W%d writes %d\n", id, data);
+        pthread_mutex_unlock(&rw_m);
+        sleep(2);
+    }
+    return NULL;
+}
+
+int main(){
+    int R, W;
+    printf("Readers? "); scanf("%d",&R);
+    printf("Writers? "); scanf("%d",&W);
+    printf("Reader loops? "); scanf("%d",&READ_LOOPS);
+    printf("Writer loops? "); scanf("%d",&WRITE_LOOPS);
+
+    pthread_t r[R], w[W];
+
+    for(long i=1;i<=R;i++) pthread_create(&r[i-1],NULL,reader,(void*)i);
+    for(long i=1;i<=W;i++) pthread_create(&w[i-1],NULL,writer,(void*)i);
+
+    for(int i=0;i<R;i++) pthread_join(r[i],NULL);
+    for(int i=0;i<W;i++) pthread_join(w[i],NULL);
+
+    return 0;
+}
+/*Readers? 3
+Writers? 2
+Reader loops? 4
+Writer loops? 2
+R2 reads 0
+R1 reads 0
+R3 reads 0
+  W1 writes 10
+  W2 writes 20
+R1 reads 20
+R2 reads 20
+R3 reads 20
+  W1 writes 30
+  W2 writes 40
+R2 reads 40
+R1 reads 40
+R3 reads 40
+R1 reads 40
+R2 reads 40
+R3 reads 40
+*/

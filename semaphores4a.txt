@@ -1,0 +1,90 @@
+[4.a]
+producer-consumer
+
+#include <stdio.h>
+#include <pthread.h>
+#include <semaphore.h>
+#include <unistd.h>
+#include <stdlib.h>
+
+int *buffer, BUF, in=0, out=0;
+sem_t empty, full;
+pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;
+
+int ITEMS;
+
+void *producer(void *arg){
+    int id = (int)(long)arg;
+    for(int i=0;i<ITEMS;i++){
+        int item = id*100 + i;
+        sem_wait(&empty);
+        pthread_mutex_lock(&m);
+        buffer[in] = item;
+        printf("P%d -> %d\n", id, item);
+        in = (in+1)%BUF;
+        pthread_mutex_unlock(&m);
+        sem_post(&full);
+        sleep(1);
+    }
+    return NULL;
+}
+
+void *consumer(void *arg){
+    int id = (int)(long)arg;
+    int total = ITEMS;     // each consumer consumes ITEMS (balanced)
+    for(int i=0;i<total;i++){
+        sem_wait(&full);
+        pthread_mutex_lock(&m);
+        int item = buffer[out];
+        printf("  C%d <- %d\n", id, item);
+        out = (out+1)%BUF;
+        pthread_mutex_unlock(&m);
+        sem_post(&empty);
+        sleep(1);
+    }
+    return NULL;
+}
+
+int main(){
+    int P,C;
+    printf("Producers? "); scanf("%d",&P);
+    printf("Consumers? "); scanf("%d",&C);
+    printf("Buffer size? "); scanf("%d",&BUF);
+    printf("Items per producer? "); scanf("%d",&ITEMS);
+
+    buffer = malloc(sizeof(int)*BUF);
+
+    sem_init(&empty,0,BUF);
+    sem_init(&full,0,0);
+
+    pthread_t prod[P], cons[C];
+
+    for(long i=1;i<=P;i++) pthread_create(&prod[i-1],NULL,producer,(void*)i);
+    for(long i=1;i<=C;i++) pthread_create(&cons[i-1],NULL,consumer,(void*)i);
+
+    for(int i=0;i<P;i++) pthread_join(prod[i],NULL);
+    for(int i=0;i<C;i++) pthread_join(cons[i],NULL);
+
+    return 0;
+}
+/*
+Producers? 3
+Consumers? 2
+Buffer size? 5
+Items per producer? 3
+P1 -> 100
+P2 -> 200
+P3 -> 300
+  C1 <- 100
+  C2 <- 200
+P2 -> 201
+  C1 <- 300
+P1 -> 101
+P3 -> 301
+  C2 <- 201
+P2 -> 202
+  C2 <- 101
+  C1 <- 301
+P1 -> 102
+P3 -> 302
+*/

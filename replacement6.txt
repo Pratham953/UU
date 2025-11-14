@@ -1,0 +1,112 @@
+[6]
+
+#include <stdio.h>
+#include <stdlib.h>
+#define MAX 100
+
+int pIndex(int f[], int fs, int x){ for(int i=0;i<fs;i++) if(f[i]==x) return i; return -1; }
+
+void print_row(int page, const char *status, int f[], int fs){
+    printf("%-5d %-7s ", page, status);
+    for(int i=0;i<fs;i++){
+        if(f[i]==-1) printf("- ");
+        else printf("%d ", f[i]);
+    }
+    printf("\n");
+}
+
+/* FCFS */
+void FCFS(int pages[], int n, int fs){
+    int f[fs], idx=0, faults=0, hits=0;
+    for(int i=0;i<fs;i++) f[i]=-1;
+    printf("Page   Status   Frames\n");
+    for(int i=0;i<n;i++){
+        int x = pages[i];
+        if(pIndex(f,fs,x)==-1){
+            f[idx]=x; idx=(idx+1)%fs; faults++;
+            print_row(x,"Fault",f,fs);
+        } else { hits++; print_row(x,"Hit",f,fs); }
+    }
+    printf("\nTotal Page Faults = %d\nTotal Page Hits = %d\n", faults, hits);
+}
+
+/* LRU */
+int findLRU(int t[], int fs){ int pos=0,m=t[0]; for(int i=1;i<fs;i++) if(t[i]<m){m=t[i];pos=i;} return pos; }
+void LRU(int pages[], int n, int fs){
+    int f[fs], time[fs], timer=0, faults=0, hits=0;
+    for(int i=0;i<fs;i++){ f[i]=-1; time[i]=0; }
+    printf("Page   Status   Frames\n");
+    for(int i=0;i<n;i++){
+        int x = pages[i];
+        int pos = pIndex(f,fs,x);
+        if(pos == -1){
+            faults++;
+            int empty=-1;
+            for(int j=0;j<fs;j++) if(f[j]==-1){ empty=j; break; }
+            if(empty!=-1){ f[empty]=x; time[empty]=timer++; }
+            else { int r=findLRU(time,fs); f[r]=x; time[r]=timer++; }
+            print_row(x,"Fault",f,fs);
+        } else {
+            hits++; time[pos]=timer++; print_row(x,"Hit",f,fs);
+        }
+    }
+    printf("\nTotal Page Faults = %d\nTotal Page Hits = %d\n", faults, hits);
+}
+
+/* Optimal */
+int findOpt(int pages[], int n, int idx, int f[], int fs){
+    int replace=0, far=idx;
+    for(int i=0;i<fs;i++){
+        int j;
+        for(j=idx+1;j<n;j++) if(f[i]==pages[j]) break;
+        if(j==n) return i;
+        if(j>far){ far=j; replace=i; }
+    }
+    return (replace==0)?0:replace;
+}
+void Optimal(int pages[], int n, int fs){
+    int f[fs], faults=0, hits=0;
+    for(int i=0;i<fs;i++) f[i]=-1;
+    printf("Page   Status   Frames\n");
+    for(int i=0;i<n;i++){
+        int x = pages[i];
+        if(pIndex(f,fs,x)==-1){
+            faults++;
+            int empty=-1;
+            for(int j=0;j<fs;j++) if(f[j]==-1){ empty=j; break; }
+            if(empty!=-1) f[empty]=x;
+            else { int r=findOpt(pages,n,i,f,fs); f[r]=x; }
+            print_row(x,"Fault",f,fs);
+        } else { hits++; print_row(x,"Hit",f,fs); }
+    }
+    printf("\nTotal Page Faults = %d\nTotal Page Hits = %d\n", faults, hits);
+}
+
+int main(){
+    int pages[MAX], n, fs, choice;
+    if(scanf("%d",&n)!=1) return 0;
+    for(int i=0;i<n;i++) scanf("%d",&pages[i]);
+    do{ scanf("%d",&fs); } while(fs<3);
+    scanf("%d",&choice); /* 1-FCFS 2-LRU 3-Optimal */
+    if(choice==1) FCFS(pages,n,fs);
+    else if(choice==2) LRU(pages,n,fs);
+    else if(choice==3) Optimal(pages,n,fs);
+    return 0;
+}
+/*8
+7 0 1 2 0 3 0 4
+3
+2
+Page   Status   Frames
+7     Fault   7 - - 
+0     Fault   7 0 - 
+1     Fault   7 0 1 
+2     Fault   2 0 1 
+0     Hit     2 0 1 
+3     Fault   2 0 3 
+0     Hit     2 0 3 
+4     Fault   4 0 3 
+
+Total Page Faults = 6
+Total Page Hits = 2
+*/
